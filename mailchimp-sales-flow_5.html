@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mailchimp Sales Flow — Dom</title>
+<style>
+:root {
+  --bg: #F7F7F5;
+  --surface: #FFFFFF;
+  --surface2: #F0F0EC;
+  --border: #E2E2DC;
+  --border-focus: #1A1A1A;
+  --text: #1A1A1A;
+  --text-2: #5A5A5A;
+  --text-3: #999;
+  --yellow: #FFE01B;
+  --green: #2A7A50;
+  --green-bg: #EDF7F2;
+  --green-border: #A8D5BC;
+  --red: #C0392B;
+  --r: 10px;
+  --r-sm: 6px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-chip {
+  background: var(--yellow);
+  color: var(--text);
+  font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+  padding: 4px 9px; border-radius: 5px;
+}
+.brand-name { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.header-meta { font-size: 11px; color: var(--text-3); letter-spacing: 0.06em; }
+.progress-track { height: 2px; background: var(--border); }
+.progress-fill { height: 100%; background: var(--text); transition: width 0.5s cubic-bezier(.4,0,.2,1); }
+.tab-nav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab-nav::-webkit-scrollbar { display: none; }
+.tab-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 20px; height: 48px;
+  font-size: 12px; font-weight: 500; color: var(--text-3);
+  letter-spacing: 0.02em; white-space: nowrap;
+  border: none; background: none; cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+  font-family: inherit;
+}
+.tab-btn:hover { color: var(--text-2); }
+.tab-btn.active { color: var(--text); border-bottom-color: var(--text); font-weight: 600; }
+.tab-btn.done { color: var(--green); }
+.tab-btn.done.active { color: var(--text); border-bottom-color: var(--text); }
+.tab-num {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--surface2);
+  font-size: 10px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: background 0.15s, color 0.15s;
+}
+.tab-btn.active .tab-num { background: var(--text); color: #fff; }
+.tab-btn.done .tab-num { background: var(--green); color: #fff; }
+.tab-btn.done.active .tab-num { background: var(--text); color: #fff; }
+.main { max-width: 860px; margin: 0 auto; padding: 40px 32px 100px; }
+.panel { display: none; }
+.panel.active { display: block; }
+.panel-header { margin-bottom: 28px; }
+.panel-eyebrow {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--text-3); margin-bottom: 6px;
+}
+.panel-title {
+  font-size: 22px; font-weight: 700; color: var(--text);
+  letter-spacing: -0.02em; margin-bottom: 6px;
+}
+.panel-desc { font-size: 13px; color: var(--text-2); line-height: 1.6; }
+.field { margin-bottom: 18px; }
+.field label {
+  display: block; font-size: 11px; font-weight: 700;
+  letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--text-2); margin-bottom: 6px;
+}
+input[type=text], input[type=url], textarea, select {
+  width: 100%;
+  font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
+  font-size: 13px; color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 10px 14px; outline: none;
+  transition: border-color 0.15s; resize: vertical;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--border-focus); }
+input::placeholder, textarea::placeholder { color: #C0C0BB; }
+textarea.tall { min-height: 120px; }
+textarea.xtall { min-height: 220px; }
+textarea.short { min-height: 72px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+@media(max-width:600px) { .grid-2,.grid-3 { grid-template-columns: 1fr; } }
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 20px;
+  font-family: inherit; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.03em; border-radius: var(--r-sm);
+  border: none; cursor: pointer; transition: all 0.15s;
+}
+.btn-primary { background: var(--text); color: #fff; }
+.btn-primary:hover { background: #333; transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.3; cursor: default; transform: none; }
+.btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--surface2); }
+.btn-ghost { background: none; color: var(--text-3); padding: 10px 0; }
+.btn-ghost:hover { color: var(--text-2); }
+.btn-row { display: flex; align-items: center; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+.output-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 22px 24px;
+  margin-top: 20px; position: relative;
+}
+.output-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-3);
+  margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+}
+.output-body {
+  font-size: 13px; line-height: 1.85; color: var(--text);
+  white-space: pre-wrap;
+}
+.copy-btn {
+  position: absolute; top: 14px; right: 14px;
+  background: var(--surface2); border: none;
+  border-radius: 5px; padding: 5px 12px;
+  font-family: inherit; font-size: 11px; font-weight: 600;
+  color: var(--text-2); cursor: pointer; transition: all 0.15s;
+}
+.copy-btn:hover { background: var(--border); }
+.copy-btn.ok { background: var(--green); color: #fff; }
+.dot-loader {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--text-3);
+  animation: blink 1.2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.2;transform:scale(.7)} }
+.divider { height: 1px; background: var(--border); margin: 28px 0; }
+.section-sep {
+  display: flex; align-items: center; gap: 12px; margin: 24px 0 18px;
+}
+.section-sep-line { flex: 1; height: 1px; background: var(--border); }
+.section-sep-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-3); white-space: nowrap;
+}
+.req-label-row {
+  display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px;
+}
+.req-label-row label { margin-bottom: 0; }
+.req-count { font-size: 11px; color: var(--text-3); }
+.req-count b { color: var(--text); }
+.req-grid {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 20px;
+}
+@media(max-width:600px){ .req-grid { grid-template-columns: 1fr 1fr; } }
+.req-chip {
+  padding: 9px 12px; border-radius: var(--r-sm);
+  border: 1px solid var(--border); background: var(--surface);
+  font-size: 11px; font-weight: 500; color: var(--text-2);
+  cursor: pointer; text-align: center; transition: all 0.15s;
+  line-height: 1.35; font-family: inherit;
+}
+.req-chip:hover:not(.off) { border-color: var(--text); color: var(--text); }
+.req-chip.on { background: var(--text); border-color: var(--text); color: #fff; }
+.req-chip.off { opacity: 0.3; cursor: default; }
+.spiced-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;
+}
+@media(max-width:600px){ .spiced-grid { grid-template-columns: 1fr; } }
+.spiced-cell {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-sm); padding: 14px;
+}
+.spiced-cell-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-2); margin-bottom: 8px;
+}
+.spiced-cell textarea {
+  background: none; border: none; padding: 0; min-height: 72px;
+  font-size: 13px; color: var(--text);
+}
+.spiced-cell textarea:focus { border: none; }
+.email-shell {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r); overflow: hidden; margin-top: 20px;
+}
+.email-meta {
+  background: var(--surface2); border-bottom: 1px solid var(--border);
+  padding: 12px 18px; font-size: 12px; color: var(--text-2);
+  display: flex; gap: 18px; flex-wrap: wrap;
+}
+.email-meta strong { color: var(--text); }
+.email-content { padding: 22px; }
+.email-content textarea {
+  background: none; border: none; padding: 0;
+  font-size: 13px; line-height: 1.85; color: var(--text); min-height: 460px;
+}
+.email-content textarea:focus { border: none; }
+.edit-note { font-size: 10px; color: var(--text-3); margin-top: 6px; letter-spacing: 0.03em; }
+.callout-info {
+  background: #FFFBDB; border: 1px solid #E5C800;
+  border-radius: var(--r-sm); padding: 12px 16px;
+  font-size: 12px; color: #5a4800; line-height: 1.6; margin-top: 16px;
+}
+.callout-success {
+  background: var(--green-bg); border: 1px solid var(--green-border);
+  border-radius: var(--r-sm); padding: 12px 16px;
+  font-size: 12px; color: #1f5c3a; line-height: 1.6; margin-top: 16px;
+}
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7' viewBox='0 0 12 7'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px;
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <span class="brand-chip">MC</span>
+    <span class="brand-name">Sales Flow</span>
+  </div>
+  <span class="header-meta">Dom · Sydney</span>
+</header>
+
+<div class="progress-track">
+  <div class="progress-fill" id="progressFill" style="width:16.6%"></div>
+</div>
+
+<nav class="tab-nav">
+  <button class="tab-btn active" id="tab0" onclick="goTo(0)"><span class="tab-num">1</span>Pre-Call Research</button>
+  <button class="tab-btn" id="tab1" onclick="handleTab1()"><span class="tab-num">2</span>Discovery Call</button>
+  <button class="tab-btn" id="tab2" onclick="goTo(2)"><span class="tab-num">3</span>SPICED Notes</button>
+  <button class="tab-btn" id="tab3" onclick="goTo(3)"><span class="tab-num">4</span>Follow-up Email</button>
+  <button class="tab-btn" id="tab4" onclick="goTo(4)"><span class="tab-num">5</span>Demo Structure</button>
+  <button class="tab-btn" id="tab5" onclick="goTo(5)"><span class="tab-num">6</span>Kate's Handover</button>
+</nav>
+
+<main class="main">
+
+  <!-- ── TAB 1: PRE-CALL RESEARCH ── -->
+  <div class="panel active" id="panel0">
+    <div class="panel-header">
+      <div class="panel-eyebrow">Pre-Call Research</div>
+      <div class="panel-title">Pre-Call Research</div>
+      <div class="panel-desc">Drop in what you have — all fields are optional. Used to generate company research, use case ideas, persona insights, and a tailored discovery call structure.</div>
+    </div>
+
+    <div class="section-sep"><div class="section-sep-line"></div><div class="section-sep-label">Company</div><div class="section-sep-line"></div></div>
+    <div class="field"><label>Website</label><input type="url" id="r_url" placeholder="https://company.com" /></div>
+    <div class="field">
+      <label>Company Notes <span style="font-weight:400;color:var(--text-3)">(optional)</span></label>
+      <textarea class="short" id="r_companynotes" placeholder="e.g. Migrating from Klaviyo, ~12k contacts, Shopify store, runs seasonal promotions, interested in SMS..."></textarea>
+    </div>
+
+    <div class="section-sep"><div class="section-sep-line"></div><div class="section-sep-label">Contact</div><div class="section-sep-line"></div></div>
+    <div class="grid-2">
+      <div class="field"><label>Name <span style="font-weight:400;color:var(--text-3)">(optional)</span></label><input type="text" id="r_persona" placeholder="e.g. Sarah Chen" /></div>
+      <div class="field"><label>Title <span style="font-weight:400;color:var(--text-3)">(optional)</span></label><input type="text" id="r_title" placeholder="e.g. Head of Marketing" /></div>
+    </div>
+
+    <button class="btn btn-primary" id="btnResearch" onclick="generatePreCall()">
+      <span>✦</span> Generate Research + Discovery Structure
+    </button>
+
+    <div id="researchOut" style="display:none">
+      <div class="section-sep" style="margin-top:32px"><div class="section-sep-line"></div><div class="section-sep-label">Pre-Call Brief + Clarifying Questions</div><div class="section-sep-line"></div></div>
+      <div class="output-card" id="coCard"><div class="output-label"><span class="dot-loader"></span> Researching company...</div></div>
+
+      <div class="section-sep"><div class="section-sep-line"></div><div class="section-sep-label">Persona Insights</div><div class="section-sep-line"></div></div>
+      <div class="output-card" id="perCard"><div class="output-label"><span class="dot-loader"></span> Building persona insights...</div></div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="goTo(1)">Next: Discovery Call Structure →</button>
+        <button class="btn btn-ghost" onclick="generatePreCall()">↺ Regenerate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB 2: DISCOVERY CALL STRUCTURE ── -->
+  <div class="panel" id="panel1">
+    <div class="panel-header">
+      <div class="panel-eyebrow">Discovery Call Structure</div>
+      <div class="panel-title">Discovery Call Structure</div>
+      <div class="panel-desc">Your tailored discovery call run sheet. Generate from Pre-Call Research, or enter context manually below.</div>
+    </div>
+
+    <!-- manual input fallback, shown when research hasn't been run -->
+    <div id="discoManual">
+      <div class="callout-info" style="margin-bottom:20px">ⓘ Pre-Call Research hasn't been run yet. Add context below to generate a tailored call structure, or <button onclick="goTo(0)" style="background:none;border:none;color:#5a4800;font-weight:700;cursor:pointer;text-decoration:underline;font-family:inherit;font-size:inherit;padding:0">go to Pre-Call Research</button> first.</div>
+      <div class="field"><label>Company / Website</label><input type="text" id="d_company" placeholder="e.g. Acme Co or https://acme.com" /></div>
+      <div class="grid-2">
+        <div class="field"><label>Contact Name</label><input type="text" id="d_contact" placeholder="e.g. Sarah Chen" /></div>
+        <div class="field"><label>Title</label><input type="text" id="d_title" placeholder="e.g. Head of Marketing" /></div>
+      </div>
+      <div class="field"><label>Any Context</label><textarea class="short" id="d_notes" placeholder="e.g. E-commerce brand, migrating from Klaviyo, ~10k contacts, wants automation..."></textarea></div>
+      <button class="btn btn-primary" onclick="generateDiscoManual()"><span>✦</span> Generate Discovery Call Structure</button>
+    </div>
+
+    <div id="discoReady" style="display:none">
+      <div class="output-card" id="discoCard"><div class="output-label"><span class="dot-loader"></span> Building discovery call structure...</div></div>
+      <div class="btn-row" id="discoNav" style="display:none">
+        <button class="btn btn-ghost" onclick="regenDisco()">↺ Regenerate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB 3: SPICED NOTES ── -->
+  <div class="panel" id="panel2">
+    <div class="panel-header">
+      <div class="panel-eyebrow">SPICED Notes</div>
+      <div class="panel-title">SPICED Notes</div>
+      <div class="panel-desc">Paste raw call notes to auto-summarise into SPICED fields, or fill the fields manually. Used downstream by the email, demo, and handover tabs — but each of those can also be used independently.</div>
+    </div>
+
+    <div class="field">
+      <label>Call Notes</label>
+      <textarea class="xtall" id="rawNotes" placeholder="Paste everything here — messy is fine. Facts, pain points, timelines, stakeholders, quotes, anything from the call..."></textarea>
+    </div>
+
+    <button class="btn btn-primary" id="btnSpiced" onclick="summariseSpiced()"><span>✦</span> Auto-summarise into SPICED</button>
+
+    <div class="section-sep" style="margin-top:28px"><div class="section-sep-line"></div><div class="section-sep-label">SPICED Fields — Edit or fill manually</div><div class="section-sep-line"></div></div>
+    <div class="spiced-grid" id="spicedOut">
+      <div class="spiced-cell">
+        <div class="spiced-cell-label">S — Situation</div>
+        <textarea id="s_situation" placeholder="Facts about the prospect — current tools, contact size, team, goals..."></textarea>
+      </div>
+      <div class="spiced-cell">
+        <div class="spiced-cell-label">P — Pain</div>
+        <textarea id="s_pain" placeholder="What's broken, slow, or frustrating for them..."></textarea>
+      </div>
+      <div class="spiced-cell">
+        <div class="spiced-cell-label">I — Impact</div>
+        <textarea id="s_impact" placeholder="The outcome they want to achieve..."></textarea>
+      </div>
+      <div class="spiced-cell">
+        <div class="spiced-cell-label">C — Critical Event</div>
+        <textarea id="s_critical" placeholder="Deadline, trigger, or key date..."></textarea>
+      </div>
+      <div class="spiced-cell" style="grid-column:1/-1">
+        <div class="spiced-cell-label">D — Decision</div>
+        <textarea id="s_decision" placeholder="Decision maker, buying process, criteria..."></textarea>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn btn-ghost" onclick="summariseSpiced()">↺ Re-summarise from notes above</button>
+    </div>
+  </div>
+
+  <!-- ── TAB 4: FOLLOW-UP EMAIL ── -->
+  <div class="panel" id="panel3">
+    <div class="panel-header">
+      <div class="panel-eyebrow">Follow-up Email</div>
+      <div class="panel-title">Follow-up Email</div>
+      <div class="panel-desc">Can be used standalone or picks up context from SPICED Notes. Select 3 requirements, confirm pricing, and generate your post-discovery email.</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label>Prospect First Name</label><input type="text" id="e_name" placeholder="e.g. Sarah" /></div>
+      <div class="field"><label>Company Name</label><input type="text" id="e_company" placeholder="Auto-filled from research" /></div>
+    </div>
+
+    <div style="margin-bottom:20px">
+      <div class="req-label-row">
+        <label>Select Top 3 Requirements</label>
+        <span class="req-count"><b id="reqN">0</b> / 3 selected</span>
+      </div>
+      <div class="req-grid">
+        <button class="req-chip" onclick="toggleReq(this,'ease')">Ease of Use</button>
+        <button class="req-chip" onclick="toggleReq(this,'email')">Enhanced Email Marketing</button>
+        <button class="req-chip" onclick="toggleReq(this,'audience')">Audience Management</button>
+        <button class="req-chip" onclick="toggleReq(this,'automations')">Marketing Automations</button>
+        <button class="req-chip" onclick="toggleReq(this,'ai')">AI &amp; Content Tools</button>
+        <button class="req-chip" onclick="toggleReq(this,'reporting')">Reporting &amp; Analytics</button>
+        <button class="req-chip" onclick="toggleReq(this,'deliverability')">Deliverability</button>
+        <button class="req-chip" onclick="toggleReq(this,'omni')">Omni-channel / SMS</button>
+        <button class="req-chip" onclick="toggleReq(this,'integrations')">Integrations</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="grid-3">
+      <div class="field"><label>Plan</label>
+        <select id="e_plan"><option>Essentials</option><option>Standard</option><option selected>Premium</option></select>
+      </div>
+      <div class="field"><label>Contact Count</label><input type="text" id="e_contacts" placeholder="e.g. 10,000" /></div>
+      <div class="field"><label>Price (USD/mo ex GST)</label><input type="text" id="e_price" placeholder="e.g. 350" /></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Resources to Include</label><textarea class="short" id="e_resources" placeholder="e.g. Deliverability best practices guide, Shopify integration page..."></textarea></div>
+      <div class="field"><label>Proposed Next Step</label><input type="text" id="e_nextstep" placeholder="e.g. Tuesday 2pm Sydney time, 30 min Zoom demo" /></div>
+    </div>
+
+    <button class="btn btn-primary" id="btnEmail" onclick="generateEmail()"><span>✦</span> Generate Follow-up Email</button>
+
+    <div id="emailOut" style="display:none">
+      <div class="email-shell">
+        <div class="email-meta">To: <strong id="emailTo">—</strong> &nbsp;|&nbsp; Subject: <strong>Following up — Mailchimp for <span id="emailSubjCo">your company</span></strong></div>
+        <div class="email-content">
+          <textarea id="emailBody"></textarea>
+          <div class="edit-note">✎ Click to edit before copying</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="copyEmail(event)">Copy Email</button>
+        <button class="btn btn-secondary" onclick="goTo(4)">Next: Demo Structure →</button>
+        <button class="btn btn-ghost" onclick="generateEmail()">↺ Regenerate</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── TAB 5: DEMO STRUCTURE ── -->
+  <div class="panel" id="panel4">
+    <div class="panel-header">
+      <div class="panel-eyebrow">Demo Structure</div>
+      <div class="panel-title">Demo Structure</div>
+      <div class="panel-desc">Can be used standalone or picks up context from SPICED Notes. Add prospect context below if you haven't used the SPICED Notes tab.</div>
+    </div>
+
+    <div class="callout-info" id="demoContextNote" style="margin-bottom:20px">ⓘ If you've filled in the SPICED Notes tab, this will use that context automatically. Or add context manually below.</div>
+    <div id="demoManualFields">
+      <div class="grid-2">
+        <div class="field"><label>Company / Prospect <span style="font-weight:400;color:var(--text-3)">(optional)</span></label><input type="text" id="dm_company" placeholder="e.g. Acme Co" /></div>
+        <div class="field"><label>Key Pain Points <span style="font-weight:400;color:var(--text-3)">(optional)</span></label><input type="text" id="dm_pain" placeholder="e.g. Low deliverability, manual processes" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Desired Impact <span style="font-weight:400;color:var(--text-3)">(optional)</span></label><input type="text" id="dm_impact" placeholder="e.g. Grow revenue, save time on campaigns" /></div>
+        <div class="field"><label>Timeline / Critical Event <span style="font-weight:400;color:var(--text-3)">(optional)</span></label><input type="text" id="dm_critical" placeholder="e.g. Product launch in March" /></div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="btnDemo" onclick="generateDemo()"><span>✦</span> Generate Demo Structure</button>
+
+    <div id="demoOut" style="display:none; margin-top:20px">
+      <div class="output-card" id="demoCard"><div class="output-label"><span class="dot-loader"></span> Building your demo guide...</div></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="generateDemo()">↺ Regenerate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB 6: KATE'S HANDOVER ── -->
+  <div class="panel" id="panel5">
+    <div class="panel-header">
+      <div class="panel-eyebrow">Kate's Handover</div>
+      <div class="panel-title">Kate's Onboarding Handover</div>
+      <div class="panel-desc">Standalone — fill in the fields and generate the Salesforce description snippet for Kate.</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label>POC Name / Title</label><input type="text" id="k_poc" placeholder="e.g. Sarah Chen, Head of Marketing" /></div>
+      <div class="field"><label>Current Provider</label><input type="text" id="k_provider" placeholder="e.g. Klaviyo" /></div>
+      <div class="field"><label>Contact Size</label><input type="text" id="k_contacts" placeholder="e.g. 12,000" /></div>
+      <div class="field"><label>Integrations Needed</label><input type="text" id="k_integrations" placeholder="e.g. Shopify, Canva" /></div>
+    </div>
+    <div class="grid-3">
+      <div class="field"><label>SMS Interest</label>
+        <select id="k_sms"><option>No</option><option>Yes</option><option>Maybe / Future</option></select>
+      </div>
+      <div class="field"><label>Phone Numbers Collected?</label>
+        <select id="k_phones"><option>N/A</option><option>Yes — with permission</option><option>Starting from scratch</option><option>Partially</option></select>
+      </div>
+      <div class="field"><label>Current SMS Provider</label><input type="text" id="k_smsprov" placeholder="e.g. Klaviyo SMS / N/A" /></div>
+    </div>
+    <div class="field"><label>Current Marketing Campaigns</label><textarea class="short" id="k_campaigns" placeholder="e.g. Monthly newsletter, sale promotions"></textarea></div>
+    <div class="field"><label>Other Current (automations, forms, surveys)</label><textarea class="short" id="k_other" placeholder="e.g. Welcome series, abandoned cart. No forms currently."></textarea></div>
+    <div class="field"><label>Current Opt-In Method</label><input type="text" id="k_optin" placeholder="e.g. Checkbox at checkout + footer signup form" /></div>
+    <div class="field"><label>Other Relevant Notes</label><textarea class="short" id="k_notes" placeholder="Anything else Kate should know..."></textarea></div>
+
+    <button class="btn btn-primary" onclick="generateHandover()"><span>✦</span> Generate Salesforce Snippet</button>
+
+    <div id="handoverOut" style="display:none; margin-top:20px">
+      <div class="output-card" style="position:relative">
+        <button class="copy-btn" id="hCopyBtn" onclick="copyHandover(event)">Copy</button>
+        <div class="output-label">Salesforce Description — Kate's Handover</div>
+        <div class="output-body" id="handoverText"></div>
+      </div>
+      <div class="callout-success">✓ Copy the snippet above and paste it into the Salesforce Opportunity description field for Kate.</div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="startOver()">↺ New Prospect</button>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+// ─── STATE ───
+let stage = 0;
+const STAGES = 6;
+let selectedReqs = [];
+let researchDone = false;
+
+const REQ_COPY = {
+  ease: "Ease of use: Mailchimp's intuitive interface allows all team members to create and send emails easily, regardless of their digital experience.",
+  email: "Enhanced email marketing capabilities: Leverage automation, personalisation at scale, and detailed analytics to optimise campaigns and improve engagement.",
+  audience: "Audience Management: Personalise at scale. Segment your audience based on various criteria for highly targeted, relevant communications.",
+  automations: "Marketing Automations: Unlock the power of Customer Journeys to streamline your marketing, save time, and maximise reach.",
+  ai: "AI Marketing & Content Creation Tools: Build content that captivates and converts with tools like Creative Assistant — faster, easier, more engaging.",
+  reporting: "Reporting & Analytics: Embrace data-driven decision-making with custom reports and real-time analytics to fuel your marketing.",
+  deliverability: "Deliverability: At more than 99%, Mailchimp has one of the highest email delivery ratings in the market.",
+  omni: "Omni-channel marketing: All your marketing in one place — unlock SMS, schedule social posts, and more from a single portal.",
+  integrations: "Extensive integrations: Mailchimp has an open API and 300+ integrations, including Canva, Shopify, and more."
+};
+
+// ─── NAV ───
+function goTo(idx) {
+  document.getElementById('panel'+stage).classList.remove('active');
+  document.getElementById('tab'+stage).classList.remove('active');
+  stage = idx;
+  document.getElementById('panel'+stage).classList.add('active');
+  document.getElementById('tab'+stage).classList.add('active');
+  document.getElementById('progressFill').style.width = ((idx+1)/STAGES*100)+'%';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function handleTab1() {
+  goTo(1);
+  if (!researchDone) {
+    document.getElementById('discoManual').style.display = 'block';
+    document.getElementById('discoReady').style.display = 'none';
+  }
+}
+
+function markDone(idx) {
+  document.getElementById('tab'+idx).classList.add('done');
+}
+
+function startOver() {
+  document.querySelectorAll('input[type=text],input[type=url],textarea').forEach(el=>el.value='');
+  document.querySelectorAll('select').forEach(el=>el.selectedIndex=0);
+  document.querySelectorAll('.req-chip').forEach(el=>el.classList.remove('on','off'));
+  selectedReqs=[]; researchDone=false;
+  document.getElementById('reqN').textContent='0';
+  ['researchOut','emailOut','demoOut','handoverOut'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.style.display='none';
+  });
+  document.getElementById('discoReady').style.display='none';
+  document.getElementById('discoManual').style.display='block';
+  document.getElementById('discoNav').style.display='none';
+  document.getElementById('demoOut').style.display='none';
+  for(let i=0;i<STAGES;i++) document.getElementById('tab'+i).classList.remove('done');
+  goTo(0);
+}
+
+// ─── API ───
+async function claude(prompt, maxTokens) {
+  maxTokens = maxTokens || 1200;
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: maxTokens,
+      messages: [{role:'user', content:prompt}]
+    })
+  });
+  const d = await r.json();
+  return d.content.map(b => b.text||'').join('');
+}
+
+function setCard(id, label, text) {
+  var el = document.getElementById(id);
+  el.innerHTML = '<button class="copy-btn" onclick="copyCard(event,\''+id+'\')">Copy</button>'
+    + '<div class="output-label">' + label + '</div>'
+    + '<div class="output-body">' + esc(text) + '</div>';
+}
+
+function loading(id, msg) {
+  document.getElementById(id).innerHTML = '<div class="output-label"><span class="dot-loader"></span> ' + msg + '</div>';
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+function copyCard(e, id) {
+  var el = document.getElementById(id).querySelector('.output-body');
+  if (!el) return;
+  navigator.clipboard.writeText(el.innerText).then(function() {
+    var btn = e.target;
+    btn.textContent='✓ Copied'; btn.classList.add('ok');
+    setTimeout(function(){ btn.textContent='Copy'; btn.classList.remove('ok'); }, 2000);
+  });
+}
+
+// ─── TAB 1: PRE-CALL RESEARCH ───
+async function generatePreCall() {
+  var url = document.getElementById('r_url').value;
+  var coNotes = document.getElementById('r_companynotes').value;
+  var persona = document.getElementById('r_persona').value;
+  var title = document.getElementById('r_title').value;
+  var company = persona || url || 'the prospect';
+  var perNotes = title ? ('Title: ' + title) : '';
+
+  document.getElementById('researchOut').style.display = 'block';
+  document.getElementById('btnResearch').disabled = true;
+  loading('coCard','Analysing brief + building clarifying questions...');
+  loading('perCard','Building persona insights...');
+
+  var coPrompt = `You are a senior Mailchimp consultant and account executive at Intuit, based in Sydney. You have deep expertise in enterprise email marketing, CRM migrations, marketing automation, and multi-market deployments across APAC.
+
+A rep is about to go into a discovery call. Here is what they know so far:
+
+Website/Company: ${url||'Not provided'}
+Rep notes: ${coNotes||'None provided'}
+
+You cannot browse URLs. Work purely from the notes and domain name as signals.
+
+Think like a senior AE reviewing a rep's brief before a high-value call. Read between the lines. Spot every gap, assumption, red flag, and opportunity. Be direct — this is internal prep, not a client document.
+
+WHAT WE KNOW
+Confirmed facts only — exactly what was stated in the notes. No inference. Bullet points.
+
+WHAT WE'RE ASSUMING (NEEDS VALIDATION)
+Reasonable inferences from the notes. Flag each. These are hypotheses to test on the call, not facts.
+
+GAPS AND RED FLAGS
+What is missing, unclear, or potentially problematic? Think: account structure, data complexity, technical feasibility, stakeholder alignment, budget reality, competitive dynamics. Be blunt — what could derail this deal or lead to a bad recommendation if not nailed down first?
+
+CLARIFYING QUESTIONS — MUST ASK BEFORE OR ON THE CALL
+The most important section. Generate pointed, specific questions for every gap, assumption and ambiguity in the notes. Write them as you would actually say them — direct and conversational. Think like a consultant who has seen these deals go wrong.
+
+Examples of depth required:
+— Agency implied: "When you say client — are you the agency managing this on their behalf? Who is the end brand, what's their website, and would this Mailchimp account sit under your agency or theirs?"
+— Large multi-market database: "Is the 1.6M total across all 5 markets or per market? How are contacts structured — one database or separate per market? Which specific APAC markets?"
+— Enterprise ESP migration: "What is actually broken in Marketing Cloud — cost, capability, complexity, or all three? What does the current account structure look like — one BU per market or centralised? Is Salesforce staying as CRM or is this a full stack consolidation?"
+— Transactional email: "What handles transactional today — also Marketing Cloud or a separate tool? What is the monthly transactional volume? Who owns that technically — marketing or engineering?"
+— Cost as stated driver: "What is the current all-in spend — licence, services, add-ons? What is the target budget? And is cost the primary driver or is there a capability frustration underneath it?"
+
+Generate as many questions as the notes warrant. Reference actual details from the notes — not generic placeholders.
+
+STRATEGIC ANGLES AND MAILCHIMP USE CASES
+3-4 strongest Mailchimp use cases based on what we know and assume. For each: why it is relevant to this specific prospect and what the strategic value proposition is.
+
+Write like a senior consultant briefing their team before walking into the room. Sharp, direct, no filler.`;
+
+  var hasPersona = persona || title;
+  var perPrompt = `You are a senior Mailchimp consultant and AE at Intuit, based in Sydney. You are preparing for a discovery call.
+
+Contact: ${persona||'Not provided'}
+Title: ${title||'Not provided'}
+Company/Website: ${url||'Not provided'}
+Context notes: ${coNotes||'None'}
+
+You cannot browse URLs. Work from what is provided only.
+
+${hasPersona
+  ? "Build a sharp persona profile for this contact based on their title and company context. Flag what is assumed vs confirmed."
+  : "No contact details provided. Profile the most likely senior marketing decision-maker for this type of company. Flag that this is a generalised profile."}
+
+PERSONA PROFILE
+Who this person likely is — seniority, scope of responsibility, what their day actually looks like. What keeps them up at night professionally. What success looks like in their role.
+
+THEIR LIKELY AGENDA FOR THIS CALL
+What are they hoping to get out of this conversation? What are they nervous about? Are they the champion, evaluator, or budget holder — or all three? What do they need to walk away with to move this forward internally?
+
+PAIN POINTS TO PROBE
+Not just surface frustrations — what is the deeper operational or strategic pain for someone in this role at this type of company? What would genuinely excite them about switching platforms?
+
+HOW TO SHOW UP
+Tone, language, and framing that resonates with this persona. What to lead with. What to avoid. How to position Mailchimp as a strategic upgrade, not just a cheaper tool.
+
+OPENING MOVES
+2 specific conversation openers for the first 2 minutes — things that immediately establish credibility and make them feel like they are talking to someone who genuinely gets their world.
+
+Be direct and insightful. No generic filler.`;
+
+  try {
+    var results = await Promise.all([claude(coPrompt, 1400), claude(perPrompt, 1000)]);
+    var coRes = results[0]; var perRes = results[1];
+    setCard('coCard', '✦ Pre-Call Brief + Clarifying Questions', coRes);
+    setCard('perCard', '✦ Persona Insights', perRes);
+    markDone(0);
+    researchDone = true;
+    var displayName = persona || url || '';
+    if (displayName) document.getElementById('e_company').value = displayName;
+    generateDisco(company, '', coNotes, persona, perNotes, coRes, perRes);
+  } catch(err) {
+    document.getElementById('coCard').innerHTML = '<div class="output-body" style="color:var(--red)">Error: '+err.message+'</div>';
+    document.getElementById('perCard').innerHTML = '<div class="output-body" style="color:var(--red)">Error: '+err.message+'</div>';
+  }
+  document.getElementById('btnResearch').disabled = false;
+}
+
+// ─── TAB 2: DISCOVERY CALL ───
+async function generateDisco(company, industry, coNotes, persona, perNotes, coRes, perRes) {
+  document.getElementById('discoReady').style.display = 'block';
+  document.getElementById('discoManual').style.display = 'none';
+  document.getElementById('discoNav').style.display = 'none';
+  loading('discoCard','Building your discovery call structure...');
+
+  var ctx = [
+    company ? 'Company/Website: ' + company : '',
+    coNotes ? 'Rep notes: ' + coNotes : '',
+    persona ? 'Contact: ' + persona : '',
+    perNotes ? 'Contact context: ' + perNotes : '',
+    coRes ? 'Pre-call brief:\n' + coRes.slice(0,800) : ''
+  ].filter(Boolean).join('\n');
+
+  var prompt = `You are a senior Mailchimp consultant and AE at Intuit, based in Sydney, with deep APAC enterprise experience. You follow the SPICED framework (Situation, Pain, Impact, Critical Event, Decision).
+
+CONTEXT FOR THIS CALL:
+${ctx || 'Minimal context — build a best-practice discovery run sheet for a mid-market or enterprise prospect evaluating Mailchimp.'}
+
+You cannot browse URLs. Work from context only.
+
+Build a complete discovery call run sheet. This is a strategic conversation guide — not a list of generic questions. Written by someone who has run hundreds of enterprise discovery calls and knows exactly where deals are won or lost.
+
+The questions must interrogate the specific situation in the notes. Where there are gaps, close them. Where a stated reason likely covers a deeper pain, go underneath it.
+
+OPENING
+Warm, confident 2-3 sentence opener establishing credibility. Reference something specific. Tone: I have done my homework, I am not here to pitch, I am here to understand your world.
+
+AGENDA FRAME
+Crisp 3-point agenda. Goal: structured conversation where the prospect feels heard and we uncover what we need to make a smart recommendation. Close with a confirmation that feels like a peer conversation.
+
+SITUATION QUESTIONS (4-5)
+Intelligence-gathering, not warm-up. Understand the current architecture before recommending anything. Cover: current platform and setup, database structure and segmentation, send volumes and types, team ownership, markets, integrations. Conversational but precise.
+
+PAIN QUESTIONS (3-4)
+Go one level below the stated reason. Cost is rarely the real driver — it is usually a symptom. What is the operational frustration? What cannot be done today? Use framing like "help me understand..." or "walk me through..." to invite honest answers.
+
+IMPACT QUESTIONS (2-3)
+Connect pain to commercial outcomes. What does solving this unlock? What does it cost not to solve it? What would they do differently if the platform was not a constraint?
+
+CRITICAL EVENT QUESTIONS (2)
+Surface real urgency. Contract renewal, campaign, new market launch, leadership mandate? What happens if this is not resolved this quarter?
+
+DECISION QUESTIONS (2-3)
+Understand the buying reality. Who else needs to be involved? Formal process or exploratory? What does a yes look like — and what could kill it internally?
+
+STRATEGIC RECOMMENDATION HYPOTHESIS
+3-4 sentences on the likely Mailchimp recommendation if discovery goes well. Account structure, plan, migration complexity, integrations, onboarding needs. Walk in with a hypothesis — not to pitch it, but to know what you are building toward.
+
+NEXT STEP CLOSE
+Confident, natural close that earns the next meeting. Tie to something real from the context. Propose a demo framed around their situation, not a generic product walkthrough.
+
+Every question earns its place. No filler.`;
+
+  try {
+    var result = await claude(prompt, 1600);
+    setCard('discoCard', '✦ Discovery Call Structure', result);
+    markDone(1);
+    document.getElementById('discoNav').style.display = 'flex';
+  } catch(err) {
+    document.getElementById('discoCard').innerHTML = '<div class="output-body" style="color:var(--red)">Error: '+err.message+'</div>';
+  }
+}
+
+async function regenDisco() {
+  var co = document.getElementById('r_url').value || document.getElementById('r_persona').value || 'the prospect';
+  await generateDisco(co, '', document.getElementById('r_companynotes').value,
+    document.getElementById('r_persona').value,
+    document.getElementById('r_title').value ? 'Title: '+document.getElementById('r_title').value : '', '', '');
+}
+
+async function generateDiscoManual() {
+  var co = document.getElementById('d_company').value || 'the prospect';
+  var contact = document.getElementById('d_contact').value;
+  var title = document.getElementById('d_title').value;
+  var notes = document.getElementById('d_notes').value;
+  var perNotes = [contact ? 'Contact: '+contact : '', title ? 'Title: '+title : ''].filter(Boolean).join(' | ');
+  document.getElementById('discoManual').style.display = 'none';
+  await generateDisco(co, '', notes, contact, perNotes, '', '');
+}
+
+// ─── TAB 3: SPICED NOTES ───
+async function summariseSpiced() {
+  var raw = document.getElementById('rawNotes').value.trim();
+  if (!raw) { alert('Please paste your call notes first.'); return; }
+  document.getElementById('btnSpiced').disabled = true;
+  var company = document.getElementById('r_persona').value || document.getElementById('r_url').value || 'the prospect';
+
+  var prompt = `You are a senior Mailchimp consultant and AE. You have just come off a discovery call and are updating the CRM.
+
+Prospect: ${company}
+
+Call notes:
+${raw}
+
+Summarise these notes into SPICED fields. Be precise and commercial — this is what the account team uses to understand the deal, build the recommendation, and brief onboarding. Write each field as a tight, factual summary of what was actually said. Do not invent or assume anything not in the notes. If a SPICED area was not discussed, write exactly: Not discussed.
+
+Return ONLY a valid JSON object with these exact keys: situation, pain, impact, critical_event, decision.
+Each value: 2-5 concise, information-dense sentences. Raw JSON only. No markdown, no commentary, no preamble.`;
+
+  try {
+    var result = await claude(prompt, 800);
+    var clean = result.replace(/```json|```/g,'').trim();
+    var parsed = JSON.parse(clean);
+    document.getElementById('s_situation').value = parsed.situation || '';
+    document.getElementById('s_pain').value = parsed.pain || '';
+    document.getElementById('s_impact').value = parsed.impact || '';
+    document.getElementById('s_critical').value = parsed.critical_event || '';
+    document.getElementById('s_decision').value = parsed.decision || '';
+    markDone(2);
+  } catch(err) {
+    alert('Could not parse notes — try again or fill the fields manually.');
+    console.error(err);
+  }
+  document.getElementById('btnSpiced').disabled = false;
+}
+
+// ─── REQUIREMENTS ───
+function toggleReq(el, key) {
+  if (el.classList.contains('off')) return;
+  if (el.classList.contains('on')) {
+    el.classList.remove('on');
+    selectedReqs = selectedReqs.filter(r => r !== key);
+  } else {
+    if (selectedReqs.length >= 3) return;
+    el.classList.add('on');
+    selectedReqs.push(key);
+  }
+  document.getElementById('reqN').textContent = selectedReqs.length;
+  document.querySelectorAll('.req-chip').forEach(c => {
+    if (!c.classList.contains('on')) {
+      selectedReqs.length >= 3 ? c.classList.add('off') : c.classList.remove('off');
+    }
+  });
+}
+
+// ─── TAB 4: FOLLOW-UP EMAIL ───
+async function generateEmail() {
+  if (selectedReqs.length < 3) { alert('Please select exactly 3 requirements.'); return; }
+  var name = document.getElementById('e_name').value || 'there';
+  var company = document.getElementById('e_company').value || document.getElementById('r_persona').value || document.getElementById('r_url').value || 'your company';
+  var plan = document.getElementById('e_plan').value;
+  var contacts = document.getElementById('e_contacts').value || 'TBC';
+  var price = document.getElementById('e_price').value || 'TBC';
+  var resources = document.getElementById('e_resources').value || 'Mailchimp Deliverability Best Practices guide';
+  var nextstep = document.getElementById('e_nextstep').value || 'a 30-minute demo this week';
+  var situation = document.getElementById('s_situation').value;
+  var pain = document.getElementById('s_pain').value;
+  var impact = document.getElementById('s_impact').value;
+  var reqBullets = selectedReqs.map(k => '• '+REQ_COPY[k]).join('\n');
+
+  document.getElementById('emailOut').style.display='block';
+  document.getElementById('emailTo').textContent = name;
+  document.getElementById('emailSubjCo').textContent = company;
+  document.getElementById('emailBody').value = 'Generating…';
+  document.getElementById('btnEmail').disabled = true;
+
+  var prompt = `You are Dom, a senior Mailchimp consultant at Intuit based in Sydney. You are writing a follow-up email after a productive discovery call.
+
+Prospect: ${name} | Company: ${company}
+Situation: ${situation||'N/A'}
+Pain: ${pain||'N/A'}
+Impact: ${impact||'N/A'}
+
+Requirements — use these exact bullet points verbatim:
+${reqBullets}
+
+Recommended plan: ${plan} | Contacts: ${contacts} | Investment: US$${price}/month ex GST
+Resources: ${resources}
+Proposed next step: ${nextstep}
+
+Write in Dom's voice — confident, warm, consultative. Reads like a trusted advisor who listened carefully and is presenting a clear path forward. Not salesy. Specific to this conversation.
+
+Use this EXACT structure — do not add or remove sections:
+
+Hi ${name},
+
+Great to connect today. Please find a summary of our discussion and recommended next steps below.
+
+${company} Requirements
+[The 3 requirement bullets — use exact copy provided above. Do not paraphrase.]
+
+Mailchimp Recommendation
+[2-3 sentences. Recommend the ${plan} plan for ${contacts} contacts at US$${price}/month ex GST. Frame it as earned by their specific situation — reference something from their pain or context to make it feel considered, not templated. Mention includes: ${contacts} contacts, 4 x 1 Hour Guided Onboarding Sessions, Unlimited Seats, 24/7 Customer Support.]
+
+Resources
+[Resources as bullet points]
+
+Next Steps
+Please review the above — happy to answer any questions before we reconnect.
+
+[One direct, confident closing question proposing: ${nextstep}. Natural next step, not a push.]
+
+Best,
+Dom
+
+Output the email text only. No subject line, no commentary.`;
+
+  try {
+    var result = await claude(prompt, 1000);
+    document.getElementById('emailBody').value = result;
+    markDone(3);
+  } catch(err) {
+    document.getElementById('emailBody').value = 'Error: '+err.message;
+  }
+  document.getElementById('btnEmail').disabled = false;
+}
+
+function copyEmail(e) {
+  var text = document.getElementById('emailBody').value;
+  navigator.clipboard.writeText(text).then(function() {
+    var btn = e.target;
+    btn.textContent='✓ Copied'; btn.classList.add('ok');
+    setTimeout(function(){ btn.textContent='Copy Email'; btn.classList.remove('ok'); },2000);
+  });
+}
+
+// ─── TAB 5: DEMO STRUCTURE ───
+async function generateDemo() {
+  var company = document.getElementById('dm_company').value || document.getElementById('e_company').value || document.getElementById('r_persona').value || document.getElementById('r_url').value || 'the prospect';
+  var pain = document.getElementById('dm_pain').value || document.getElementById('s_pain').value || '';
+  var impact = document.getElementById('dm_impact').value || document.getElementById('s_impact').value || '';
+  var critical = document.getElementById('dm_critical').value || document.getElementById('s_critical').value || '';
+  var reqList = selectedReqs.map(k => REQ_COPY[k].split(':')[0]).join(', ') || 'General Mailchimp features';
+
+  document.getElementById('demoOut').style.display='block';
+  document.getElementById('btnDemo').disabled=true;
+  loading('demoCard','Building your demo guide...');
+
+  var prompt = `You are a senior Mailchimp consultant and AE at Intuit, based in Sydney. You are preparing to run a product demo for a prospect you have already had a discovery call with.
+
+Company: ${company}
+Pain: ${pain||'Not captured — infer from context'}
+Desired impact: ${impact||'Not captured'}
+Timeline/Critical event: ${critical||'Not captured'}
+Key capabilities to feature: ${reqList}
+
+Build a strategic demo guide. Not a feature walkthrough — a carefully sequenced conversation connecting Mailchimp capabilities to this prospect's specific situation and moving them toward a decision. Every section should feel built for this exact account.
+
+DEMO STRATEGY
+2-3 sentences. What must this demo achieve? What is the narrative arc — what should the prospect feel at the end that they did not feel at the start?
+
+OPENING (2-3 mins)
+How to open with confidence. Reference the discovery conversation, establish the agenda, confirm what matters most today. Make them feel this demo was built specifically for them.
+
+FEATURE HIGHLIGHTS
+3-4 Mailchimp capabilities. For each:
+— What to show
+— Why it directly addresses THIS prospect's pain or impact (reference their specific situation)
+— Talk track: 2-3 sentences connecting the feature to their world. Lead with outcome, not feature.
+
+DEMO FLOW
+Numbered sequence for the full demo (20-25 mins). Build a narrative: anchor with their pain, move through the solution, end with the vision of what their marketing looks like on Mailchimp.
+
+OBJECTION HANDLING
+3-4 objections this specific prospect is likely to raise — based on their profile, current platform, and stated concerns. For each: the objection as they would say it, and a confident response referencing Mailchimp strengths, migration experience, or proof.
+
+DEMO CLOSE
+Sharp, confident close advancing the deal. Tied to their critical event or timeline. Next step feels obvious.
+
+Write like a senior consultant who has run this demo hundreds of times and knows exactly what wins the room.`;
+
+  try {
+    var result = await claude(prompt, 1400);
+    setCard('demoCard','✦ Demo Structure', result);
+    markDone(4);
+  } catch(err) {
+    document.getElementById('demoCard').innerHTML='<div class="output-body" style="color:var(--red)">Error: '+err.message+'</div>';
+  }
+  document.getElementById('btnDemo').disabled=false;
+}
+
+// ─── TAB 6: KATE'S HANDOVER ───
+function generateHandover() {
+  var poc = document.getElementById('k_poc').value||'—';
+  var provider = document.getElementById('k_provider').value||'—';
+  var contacts = document.getElementById('k_contacts').value||'—';
+  var integrations = document.getElementById('k_integrations').value||'—';
+  var sms = document.getElementById('k_sms').value;
+  var phones = document.getElementById('k_phones').value;
+  var smsprov = document.getElementById('k_smsprov').value||'—';
+  var campaigns = document.getElementById('k_campaigns').value||'—';
+  var other = document.getElementById('k_other').value||'—';
+  var optin = document.getElementById('k_optin').value||'—';
+  var notes = document.getElementById('k_notes').value||'—';
+
+  var snippet = `ONBOARDING HANDOVER
+
+POC Name/Title: ${poc}
+
+Current Provider: ${provider}
+Contact Size: ${contacts}
+Integrations: ${integrations}
+
+SMS Interest: ${sms}
+Phone numbers collected with permission (or starting from scratch): ${phones}
+Current SMS Provider (if applicable): ${smsprov}
+
+Current Marketing Campaigns: ${campaigns}
+Other Current (automations, forms, surveys): ${other}
+
+Current Opt-In Method: ${optin}
+
+Other Relevant Notes: ${notes}`;
+
+  document.getElementById('handoverOut').style.display='block';
+  document.getElementById('handoverText').innerText = snippet;
+  markDone(5);
+}
+
+function copyHandover(e) {
+  var text = document.getElementById('handoverText').innerText;
+  navigator.clipboard.writeText(text).then(function() {
+    var btn = e.target;
+    btn.textContent='✓ Copied'; btn.classList.add('ok');
+    setTimeout(function(){ btn.textContent='Copy'; btn.classList.remove('ok'); },2000);
+  });
+}
+
+// ─── INIT ───
+document.getElementById('discoReady').style.display = 'none';
+document.getElementById('discoManual').style.display = 'block';
+</script>
+</body>
+</html>
